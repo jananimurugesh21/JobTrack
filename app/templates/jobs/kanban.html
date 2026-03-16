@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+{% block title %}Jobs - Kanban - JobTrack{% endblock %}
+
+{% block head %}
+<style>
+    .kanban-board { display: flex; gap: 12px; overflow-x: auto; padding-bottom: 16px; }
+    .kanban-column { min-width: 260px; max-width: 280px; flex-shrink: 0; }
+    .kanban-card { cursor: grab; }
+    .kanban-card:active { cursor: grabbing; }
+    .drag-over { border: 2px dashed #3b82f6 !important; background: rgba(59, 130, 246, 0.05) !important; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-full mx-auto">
+    <!-- Header -->
+    <div class="flex items-center justify-between mb-6 flex-wrap gap-4">
+        <div>
+            <h1 class="text-2xl font-bold text-white">Job Applications</h1>
+            <p class="text-gray-400 text-sm mt-1">Track your applications across stages</p>
+        </div>
+        <div class="flex items-center gap-3">
+            <a href="{{ url_for('jobs.index', view='list') }}"
+               class="px-4 py-2 text-sm rounded-lg border border-dark-600 text-gray-400 hover:text-white hover:border-dark-500 transition">
+                List View
+            </a>
+            <a href="{{ url_for('jobs.add') }}"
+               class="px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white text-sm font-medium rounded-lg transition">
+                + Add Job
+            </a>
+        </div>
+    </div>
+
+    <!-- Kanban Board -->
+    <div class="kanban-board">
+        {% for status_key, data in jobs_by_status.items() %}
+        <div class="kanban-column">
+            <div class="flex items-center gap-2 mb-3 px-1">
+                <div class="w-2 h-2 rounded-full bg-{{ {'wishlist':'gray','applied':'blue','phone_screen':'yellow','interview':'purple','offer':'green','accepted':'emerald','rejected':'red','ghosted':'slate'}[status_key] }}-400"></div>
+                <h3 class="text-sm font-medium text-gray-300">{{ data.label }}</h3>
+                <span class="text-xs text-gray-600 ml-auto">{{ data.jobs | length }}</span>
+            </div>
+            <div class="space-y-2 min-h-[100px] rounded-xl bg-dark-900/50 border border-dark-800 p-2"
+                 id="column-{{ status_key }}"
+                 ondragover="handleDragOver(event)" 
+                 ondragleave="handleDragLeave(event)"
+                 ondrop="handleDrop(event, '{{ status_key }}')">
+                {% for job in data.jobs %}
+                <div class="kanban-card bg-dark-900 border border-dark-700 rounded-lg p-3 hover:border-dark-500 transition"
+                     draggable="true"
+                     ondragstart="handleDragStart(event, {{ job.id }})"
+                     ondragend="handleDragEnd(event)">
+                    <a href="{{ url_for('jobs.detail', job_id=job.id) }}" class="block">
+                        <p class="text-sm font-medium text-white mb-1">{{ job.company }}</p>
+                        <p class="text-xs text-gray-400 mb-2">{{ job.role }}</p>
+                        <div class="flex items-center gap-2">
+                            <span class="text-xs text-gray-600">{{ job.source_label }}</span>
+                            {% if job.applied_date %}
+                            <span class="text-xs text-gray-600 ml-auto">{{ job.applied_date.strftime('%b %d') }}</span>
+                            {% endif %}
+                        </div>
+                    </a>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let draggedJobId = null;
+
+function handleDragStart(e, jobId) {
+    draggedJobId = jobId;
+    e.target.style.opacity = '0.5';
+    e.dataTransfer.effectAllowed = 'move';
+}
+
+function handleDragEnd(e) {
+    e.target.style.opacity = '1';
+    document.querySelectorAll('.drag-over').forEach(el => el.classList.remove('drag-over'));
+}
+
+function handleDragOver(e) {
+    e.preventDefault();
+    e.currentTarget.classList.add('drag-over');
+}
+
+function handleDragLeave(e) {
+    e.currentTarget.classList.remove('drag-over');
+}
+
+function handleDrop(e, newStatus) {
+    e.preventDefault();
+    e.currentTarget.classList.remove('drag-over');
+    
+    if (draggedJobId) {
+        const formData = new FormData();
+        formData.append('status', newStatus);
+        formData.append('csrf_token', '{{ csrf_token() }}');
+        
+        fetch(`/jobs/${draggedJobId}/status`, {
+            method: 'POST',
+            body: formData,
+        }).then(() => {
+            window.location.reload();
+        });
+    }
+}
+</script>
+{% endblock %}

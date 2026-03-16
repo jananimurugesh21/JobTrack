@@ -1,0 +1,19 @@
+{% if notes %}
+<div class="space-y-3">
+    {% for note in notes %}
+    <div class="flex gap-3 items-start">
+        <div class="w-2 h-2 rounded-full mt-2 flex-shrink-0
+            {% if note.note_type == 'status_change' %}bg-yellow-400
+            {% elif note.note_type == 'interview_scheduled' %}bg-purple-400
+            {% elif note.note_type == 'follow_up' %}bg-blue-400
+            {% else %}bg-gray-500{% endif %}"></div>
+        <div class="flex-1">
+            <p class="text-sm text-gray-300">{{ note.content }}</p>
+            <p class="text-xs text-gray-600 mt-1">{{ note.created_at.strftime('%b %d, %Y at %I:%M %p') }}</p>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<p class="text-gray-500 text-sm">No notes yet. Add your first note above.</p>
+{% endif %}

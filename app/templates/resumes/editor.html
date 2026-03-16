@@ -1,0 +1,183 @@
+{% extends "base.html" %}
+{% block title %}Edit: {{ resume.name }} - JobTrack{% endblock %}
+
+{% block head %}
+<!-- CodeMirror 6 via CDN -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/theme/dracula.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/htmlmixed/htmlmixed.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/xml/xml.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/javascript/javascript.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/css/css.min.js"></script>
+<style>
+    .CodeMirror { height: calc(100vh - 220px); border-radius: 8px; font-size: 13px; }
+    .editor-container { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; height: calc(100vh - 200px); }
+    .preview-frame { border-radius: 8px; background: white; }
+    @media (max-width: 1024px) { .editor-container { grid-template-columns: 1fr; height: auto; } }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-full mx-auto">
+    <!-- Header -->
+    <div class="flex items-center justify-between mb-4 flex-wrap gap-3">
+        <div class="flex items-center gap-3">
+            <a href="{{ url_for('resumes.index') }}" class="text-gray-400 hover:text-white text-sm">&larr;</a>
+            <h1 class="text-lg font-bold text-white">{{ resume.name }}</h1>
+            <span id="save-indicator" class="text-xs text-gray-600"></span>
+        </div>
+        <div class="flex items-center gap-2">
+            <button onclick="saveResume()" class="px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white text-sm font-medium rounded-lg transition">
+                Save
+            </button>
+            <a href="{{ url_for('resumes.preview', resume_id=resume.id) }}" target="_blank"
+               class="px-4 py-2 bg-dark-800 hover:bg-dark-700 text-white text-sm rounded-lg transition">
+                Full Preview
+            </a>
+            <a href="{{ url_for('resumes.download_pdf', resume_id=resume.id) }}"
+               class="px-4 py-2 bg-green-600/10 text-green-400 hover:bg-green-600/20 text-sm rounded-lg transition">
+                Download PDF
+            </a>
+        </div>
+    </div>
+
+    <!-- Editor + Preview -->
+    <div class="editor-container">
+        <!-- Code Editor -->
+        <div class="bg-dark-900 border border-dark-700 rounded-xl overflow-hidden">
+            <div class="flex items-center gap-2 px-4 py-2 bg-dark-800 border-b border-dark-700">
+                <button onclick="showTab('html')" id="tab-html" class="text-xs px-3 py-1 rounded-md bg-blue-600/20 text-blue-400">HTML</button>
+                <button onclick="showTab('css')" id="tab-css" class="text-xs px-3 py-1 rounded-md text-gray-400 hover:bg-dark-700">CSS</button>
+            </div>
+            <div id="editor-html">
+                <textarea id="html-editor">{{ resume.html_content }}</textarea>
+            </div>
+            <div id="editor-css" style="display:none">
+                <textarea id="css-editor">{{ resume.css_content or '' }}</textarea>
+            </div>
+        </div>
+
+        <!-- Preview -->
+        <div class="bg-white rounded-xl overflow-hidden">
+            <div class="flex items-center px-4 py-2 bg-gray-100 border-b border-gray-200">
+                <span class="text-xs text-gray-500">Live Preview</span>
+                <button onclick="refreshPreview()" class="ml-auto text-xs text-gray-400 hover:text-gray-600">Refresh</button>
+            </div>
+            <iframe id="preview-frame" class="w-full preview-frame" style="height: calc(100vh - 250px)"></iframe>
+        </div>
+    </div>
+</div>
+
+<form id="save-form" method="POST" style="display:none">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="html_content" id="form-html">
+    <input type="hidden" name="css_content" id="form-css">
+    <input type="hidden" name="name" value="{{ resume.name }}">
+</form>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let htmlEditor, cssEditor;
+let currentTab = 'html';
+
+document.addEventListener('DOMContentLoaded', function() {
+    htmlEditor = CodeMirror.fromTextArea(document.getElementById('html-editor'), {
+        mode: 'htmlmixed',
+        theme: 'dracula',
+        lineNumbers: true,
+        lineWrapping: true,
+        tabSize: 2,
+        indentWithTabs: false,
+        autoCloseTags: true,
+        matchBrackets: true,
+    });
+
+    cssEditor = CodeMirror.fromTextArea(document.getElementById('css-editor'), {
+        mode: 'css',
+        theme: 'dracula',
+        lineNumbers: true,
+        lineWrapping: true,
+        tabSize: 2,
+        indentWithTabs: false,
+        matchBrackets: true,
+    });
+
+    // Live preview on change (debounced)
+    let timeout;
+    const debouncePreview = () => {
+        clearTimeout(timeout);
+        timeout = setTimeout(refreshPreview, 500);
+    };
+
+    htmlEditor.on('change', debouncePreview);
+    cssEditor.on('change', debouncePreview);
+
+    // Initial preview
+    refreshPreview();
+
+    // Keyboard shortcut: Ctrl+S to save
+    document.addEventListener('keydown', function(e) {
+        if ((e.ctrlKey || e.metaKey) && e.key === 's') {
+            e.preventDefault();
+            saveResume();
+        }
+    });
+});
+
+function showTab(tab) {
+    currentTab = tab;
+    document.getElementById('editor-html').style.display = tab === 'html' ? 'block' : 'none';
+    document.getElementById('editor-css').style.display = tab === 'css' ? 'block' : 'none';
+    document.getElementById('tab-html').className = tab === 'html' 
+        ? 'text-xs px-3 py-1 rounded-md bg-blue-600/20 text-blue-400' 
+        : 'text-xs px-3 py-1 rounded-md text-gray-400 hover:bg-dark-700';
+    document.getElementById('tab-css').className = tab === 'css' 
+        ? 'text-xs px-3 py-1 rounded-md bg-blue-600/20 text-blue-400' 
+        : 'text-xs px-3 py-1 rounded-md text-gray-400 hover:bg-dark-700';
+    
+    if (tab === 'css') cssEditor.refresh();
+    else htmlEditor.refresh();
+}
+
+function refreshPreview() {
+    const frame = document.getElementById('preview-frame');
+    const html = htmlEditor.getValue();
+    const css = cssEditor.getValue();
+    const doc = frame.contentDocument || frame.contentWindow.document;
+    doc.open();
+    doc.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><style>${css}</style></head><body>${html}</body></html>`);
+    doc.close();
+}
+
+function saveResume() {
+    const indicator = document.getElementById('save-indicator');
+    indicator.textContent = 'Saving...';
+    indicator.className = 'text-xs text-yellow-400';
+
+    const formData = new FormData();
+    formData.append('csrf_token', '{{ csrf_token() }}');
+    formData.append('html_content', htmlEditor.getValue());
+    formData.append('css_content', cssEditor.getValue());
+    formData.append('name', '{{ resume.name }}');
+
+    fetch(window.location.href, {
+        method: 'POST',
+        body: formData,
+    }).then(response => {
+        if (response.ok) {
+            indicator.textContent = 'Saved!';
+            indicator.className = 'text-xs text-green-400';
+            setTimeout(() => { indicator.textContent = ''; }, 2000);
+        } else {
+            indicator.textContent = 'Save failed';
+            indicator.className = 'text-xs text-red-400';
+        }
+    }).catch(() => {
+        indicator.textContent = 'Save failed';
+        indicator.className = 'text-xs text-red-400';
+    });
+}
+</script>
+{% endblock %}

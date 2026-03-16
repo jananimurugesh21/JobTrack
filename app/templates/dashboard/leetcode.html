@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block title %}LeetCode - JobTrack{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto">
+    <div class="mb-8">
+        <h1 class="text-2xl font-bold text-white">LeetCode Stats</h1>
+        <p class="text-gray-400 mt-1">Track your DSA progress</p>
+    </div>
+
+    <!-- Set Username -->
+    <div class="bg-dark-900 border border-dark-700 rounded-xl p-6 mb-6">
+        <h2 class="text-sm font-medium text-gray-300 mb-3">LeetCode Username</h2>
+        <form method="POST" action="{{ url_for('leetcode.set_username') }}" class="flex gap-3">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="text" name="username" value="{{ username or '' }}"
+                   class="flex-1 px-4 py-2.5 bg-dark-800 border border-dark-600 rounded-xl text-white
+                          placeholder-gray-500 focus:outline-none focus:border-blue-500 text-sm"
+                   placeholder="Enter your LeetCode username">
+            <button type="submit" class="px-6 py-2.5 bg-blue-600 hover:bg-blue-500 text-white text-sm font-medium rounded-xl transition">
+                Save
+            </button>
+        </form>
+    </div>
+
+    {% if stats %}
+    <!-- Stats Overview -->
+    <div class="grid grid-cols-1 sm:grid-cols-4 gap-4 mb-6">
+        <div class="bg-dark-900 border border-dark-700 rounded-xl p-5 text-center">
+            <p class="text-3xl font-bold text-white">{{ stats.total }}</p>
+            <p class="text-sm text-gray-500 mt-1">Total Solved</p>
+        </div>
+        <div class="bg-dark-900 border border-dark-700 rounded-xl p-5 text-center">
+            <p class="text-3xl font-bold text-green-400">{{ stats.easy }}</p>
+            <p class="text-sm text-gray-500 mt-1">Easy</p>
+        </div>
+        <div class="bg-dark-900 border border-dark-700 rounded-xl p-5 text-center">
+            <p class="text-3xl font-bold text-yellow-400">{{ stats.medium }}</p>
+            <p class="text-sm text-gray-500 mt-1">Medium</p>
+        </div>
+        <div class="bg-dark-900 border border-dark-700 rounded-xl p-5 text-center">
+            <p class="text-3xl font-bold text-red-400">{{ stats.hard }}</p>
+            <p class="text-sm text-gray-500 mt-1">Hard</p>
+        </div>
+    </div>
+
+    <!-- Progress Bars -->
+    <div class="bg-dark-900 border border-dark-700 rounded-xl p-6 mb-6">
+        <h2 class="text-lg font-semibold text-white mb-4">Progress</h2>
+        <div class="space-y-4">
+            <div>
+                <div class="flex justify-between text-sm mb-1">
+                    <span class="text-green-400">Easy</span>
+                    <span class="text-gray-500">{{ stats.easy }}</span>
+                </div>
+                <div class="w-full h-2 bg-dark-700 rounded-full overflow-hidden">
+                    <div class="h-full bg-green-500 rounded-full transition-all" style="width: {{ (stats.easy / 830 * 100) | round(1) }}%"></div>
+                </div>
+            </div>
+            <div>
+                <div class="flex justify-between text-sm mb-1">
+                    <span class="text-yellow-400">Medium</span>
+                    <span class="text-gray-500">{{ stats.medium }}</span>
+                </div>
+                <div class="w-full h-2 bg-dark-700 rounded-full overflow-hidden">
+                    <div class="h-full bg-yellow-500 rounded-full transition-all" style="width: {{ (stats.medium / 1744 * 100) | round(1) }}%"></div>
+                </div>
+            </div>
+            <div>
+                <div class="flex justify-between text-sm mb-1">
+                    <span class="text-red-400">Hard</span>
+                    <span class="text-gray-500">{{ stats.hard }}</span>
+                </div>
+                <div class="w-full h-2 bg-dark-700 rounded-full overflow-hidden">
+                    <div class="h-full bg-red-500 rounded-full transition-all" style="width: {{ (stats.hard / 756 * 100) | round(1) }}%"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% if stats.ranking %}
+    <div class="bg-dark-900 border border-dark-700 rounded-xl p-6">
+        <h2 class="text-lg font-semibold text-white mb-2">Ranking</h2>
+        <p class="text-3xl font-bold text-blue-400">#{{ "{:,}".format(stats.ranking) }}</p>
+    </div>
+    {% endif %}
+
+    {% elif username %}
+    <div class="bg-dark-900 border border-dark-700 rounded-xl p-8 text-center">
+        <p class="text-gray-400">Could not fetch stats for "{{ username }}". Check if the username is correct.</p>
+    </div>
+    {% else %}
+    <div class="bg-dark-900 border border-dark-700 rounded-xl p-8 text-center">
+        <svg class="w-12 h-12 text-gray-600 mx-auto mb-3" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+            <path d="M17.25 6.75L22.5 12l-5.25 5.25m-10.5 0L1.5 12l5.25-5.25m7.5-3l-4.5 16.5"/>
+        </svg>
+        <p class="text-gray-400">Enter your LeetCode username above to see your stats</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

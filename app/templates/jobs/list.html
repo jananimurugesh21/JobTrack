@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}Jobs - List - JobTrack{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto">
+    <!-- Header -->
+    <div class="flex items-center justify-between mb-6 flex-wrap gap-4">
+        <div>
+            <h1 class="text-2xl font-bold text-white">Job Applications</h1>
+            <p class="text-gray-400 text-sm mt-1">{{ jobs | length }} applications</p>
+        </div>
+        <div class="flex items-center gap-3">
+            <a href="{{ url_for('jobs.index', view='kanban') }}"
+               class="px-4 py-2 text-sm rounded-lg border border-dark-600 text-gray-400 hover:text-white hover:border-dark-500 transition">
+                Kanban View
+            </a>
+            <a href="{{ url_for('jobs.add') }}"
+               class="px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white text-sm font-medium rounded-lg transition">
+                + Add Job
+            </a>
+        </div>
+    </div>
+
+    <!-- Filters -->
+    <form class="flex flex-wrap gap-3 mb-6" method="GET">
+        <input type="hidden" name="view" value="list">
+        <input type="text" name="search" value="{{ search }}" placeholder="Search company or role..."
+               class="px-4 py-2 bg-dark-900 border border-dark-700 rounded-lg text-sm text-white placeholder-gray-500 focus:outline-none focus:border-blue-500 w-64">
+        <select name="status" class="px-4 py-2 bg-dark-900 border border-dark-700 rounded-lg text-sm text-gray-300 focus:outline-none focus:border-blue-500">
+            <option value="">All Statuses</option>
+            {% for key, label in [('wishlist','Wishlist'),('applied','Applied'),('phone_screen','Phone Screen'),('interview','Interview'),('offer','Offer'),('accepted','Accepted'),('rejected','Rejected'),('ghosted','Ghosted')] %}
+            <option value="{{ key }}" {% if status_filter == key %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+        </select>
+        <select name="source" class="px-4 py-2 bg-dark-900 border border-dark-700 rounded-lg text-sm text-gray-300 focus:outline-none focus:border-blue-500">
+            <option value="">All Sources</option>
+            {% for key, label in [('naukri','Naukri'),('indeed','Indeed'),('linkedin','LinkedIn'),('whatsapp','WhatsApp'),('referral','Referral'),('manual','Manual')] %}
+            <option value="{{ key }}" {% if source_filter == key %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+        </select>
+        <button type="submit" class="px-4 py-2 bg-dark-800 hover:bg-dark-700 text-white text-sm rounded-lg transition">Filter</button>
+    </form>
+
+    <!-- Table -->
+    {% if jobs %}
+    <div class="bg-dark-900 border border-dark-700 rounded-xl overflow-hidden">
+        <table class="w-full">
+            <thead>
+                <tr class="text-gray-500 text-xs uppercase tracking-wider border-b border-dark-700">
+                    <th class="px-6 py-3 text-left font-medium">Company</th>
+                    <th class="px-6 py-3 text-left font-medium">Role</th>
+                    <th class="px-6 py-3 text-left font-medium">Source</th>
+                    <th class="px-6 py-3 text-left font-medium">Status</th>
+                    <th class="px-6 py-3 text-left font-medium">Applied</th>
+                    <th class="px-6 py-3 text-left font-medium">Actions</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-dark-800">
+                {% for job in jobs %}
+                <tr class="hover:bg-dark-800/50 transition">
+                    <td class="px-6 py-4">
+                        <a href="{{ url_for('jobs.detail', job_id=job.id) }}" class="text-sm font-medium text-white hover:text-blue-400">
+                            {{ job.company }}
+                        </a>
+                    </td>
+                    <td class="px-6 py-4 text-sm text-gray-300">{{ job.role }}</td>
+                    <td class="px-6 py-4 text-sm text-gray-400">{{ job.source_label }}</td>
+                    <td class="px-6 py-4">
+                        <span class="text-xs px-2.5 py-1 rounded-full bg-{{ job.status_color }}-500/10 text-{{ job.status_color }}-400">
+                            {{ job.status_label }}
+                        </span>
+                    </td>
+                    <td class="px-6 py-4 text-sm text-gray-500">
+                        {{ job.applied_date.strftime('%b %d, %Y') if job.applied_date else '-' }}
+                    </td>
+                    <td class="px-6 py-4">
+                        <a href="{{ url_for('jobs.edit', job_id=job.id) }}" class="text-gray-400 hover:text-blue-400 text-sm">Edit</a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="bg-dark-900 border border-dark-700 rounded-xl p-12 text-center">
+        <svg class="w-12 h-12 text-gray-600 mx-auto mb-3" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+            <path d="M20.25 14.15v4.25c0 1.094-.787 2.036-1.872 2.18-2.087.277-4.216.42-6.378.42s-4.291-.143-6.378-.42c-1.085-.144-1.872-1.086-1.872-2.18v-4.25"/>
+        </svg>
+        <p class="text-gray-400">No applications found</p>
+        <a href="{{ url_for('jobs.add') }}" class="text-blue-400 text-sm mt-2 inline-block">Add your first application</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

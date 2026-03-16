@@ -1,0 +1,8 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(which python3:*)",
+      "Bash(pip3 install:*)"
+    ]
+  }
+}

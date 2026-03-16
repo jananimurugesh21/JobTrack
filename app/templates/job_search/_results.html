@@ -1,0 +1,197 @@
+<!-- HTMX partial: Search results -->
+
+{% if error %}
+<div class="bg-red-500/10 border border-red-500/30 rounded-xl p-6 text-center">
+    <svg class="w-8 h-8 mx-auto text-red-400 mb-3" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+        <path d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z"/>
+    </svg>
+    <p class="text-red-400 text-sm mb-4">{{ error }}</p>
+    {% if query %}
+    <p class="text-gray-400 text-sm mb-4">You can browse directly on the platform instead:</p>
+    <div class="flex items-center justify-center gap-3">
+        {% if platform == 'naukri' %}
+        <a href="https://www.naukri.com/{{ query | lower | replace(' ', '-') }}-jobs{% if location %}-in-{{ location | lower | replace(' ', '-') }}{% endif %}"
+           target="_blank" rel="noopener noreferrer"
+           class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-lg transition flex items-center gap-2">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25"/>
+            </svg>
+            Browse on Naukri
+        </a>
+        {% else %}
+        <a href="https://in.indeed.com/jobs?q={{ query }}&l={{ location }}"
+           target="_blank" rel="noopener noreferrer"
+           class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-lg transition flex items-center gap-2">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25"/>
+            </svg>
+            Browse on Indeed
+        </a>
+        {% endif %}
+        <a href="{{ url_for('jobs.add') }}"
+           class="px-4 py-2 bg-dark-800 border border-dark-600 hover:border-dark-500 text-gray-300 text-sm font-medium rounded-lg transition flex items-center gap-2">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path d="M12 4.5v15m7.5-7.5h-15"/>
+            </svg>
+            Add Manually
+        </a>
+    </div>
+    {% endif %}
+</div>
+
+{% elif jobs|length == 0 %}
+<div class="bg-dark-900 border border-dark-700 rounded-xl p-12 text-center">
+    <svg class="w-12 h-12 mx-auto text-dark-600 mb-4" fill="none" stroke="currentColor" stroke-width="1" viewBox="0 0 24 24">
+        <path d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"/>
+    </svg>
+    <h3 class="text-lg font-medium text-gray-400 mb-2">No Jobs Found</h3>
+    <p class="text-gray-500 text-sm">Try adjusting your search keywords or filters.</p>
+</div>
+
+{% else %}
+<!-- Results Header -->
+<div class="flex items-center justify-between mb-4">
+    <div class="flex items-center gap-3">
+        <h2 class="text-lg font-semibold text-white">Results</h2>
+        {% if total > 0 %}
+        <span class="px-2.5 py-0.5 bg-blue-500/10 text-blue-400 text-xs font-medium rounded-full">
+            {{ total }} jobs found
+        </span>
+        {% endif %}
+        <span class="px-2.5 py-0.5 bg-dark-700 text-gray-400 text-xs font-medium rounded-full uppercase">
+            {{ platform }}
+        </span>
+    </div>
+    {% if page > 1 or jobs|length >= 10 %}
+    <div class="flex items-center gap-2">
+        {% if page > 1 %}
+        <button hx-get="{{ url_for('job_search.search') }}?platform={{ platform }}&q={{ query }}&location={{ location }}&experience={{ experience }}&date_posted={{ date_posted }}&page={{ page - 1 }}"
+                hx-target="#searchResults"
+                hx-indicator="#searchIndicator"
+                class="px-3 py-1.5 bg-dark-800 border border-dark-600 rounded-lg text-gray-400 text-sm hover:text-white hover:border-dark-500 transition">
+            Previous
+        </button>
+        {% endif %}
+        <span class="text-gray-500 text-sm">Page {{ page }}</span>
+        {% if jobs|length >= 10 %}
+        <button hx-get="{{ url_for('job_search.search') }}?platform={{ platform }}&q={{ query }}&location={{ location }}&experience={{ experience }}&date_posted={{ date_posted }}&page={{ page + 1 }}"
+                hx-target="#searchResults"
+                hx-indicator="#searchIndicator"
+                class="px-3 py-1.5 bg-dark-800 border border-dark-600 rounded-lg text-gray-400 text-sm hover:text-white hover:border-dark-500 transition">
+            Next
+        </button>
+        {% endif %}
+    </div>
+    {% endif %}
+</div>
+
+<!-- Job Cards -->
+<div class="space-y-3">
+    {% for job in jobs %}
+    <div class="bg-dark-900 border border-dark-700 rounded-xl p-5 hover:border-dark-600 transition group">
+        <div class="flex items-start justify-between gap-4">
+            <!-- Job Info -->
+            <div class="flex-1 min-w-0">
+                <div class="flex items-center gap-3 mb-2">
+                    <h3 class="text-white font-semibold text-base truncate">{{ job.title }}</h3>
+                    {% if job.posted %}
+                    <span class="text-xs text-gray-500 whitespace-nowrap">{{ job.posted }}</span>
+                    {% endif %}
+                </div>
+                <p class="text-blue-400 text-sm font-medium mb-2">{{ job.company }}</p>
+                
+                <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-gray-400 mb-3">
+                    {% if job.location %}
+                    <span class="flex items-center gap-1.5">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z"/>
+                            <path d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z"/>
+                        </svg>
+                        {{ job.location }}
+                    </span>
+                    {% endif %}
+                    {% if job.salary %}
+                    <span class="flex items-center gap-1.5">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path d="M12 6v12m-3-2.818l.879.659c1.171.879 3.07.879 4.242 0 1.172-.879 1.172-2.303 0-3.182C13.536 12.219 12.768 12 12 12c-.725 0-1.45-.22-2.003-.659-1.106-.879-1.106-2.303 0-3.182s2.9-.879 4.006 0l.415.33M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                        {{ job.salary }}
+                    </span>
+                    {% endif %}
+                    {% if job.experience %}
+                    <span class="flex items-center gap-1.5">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                        {{ job.experience }}
+                    </span>
+                    {% endif %}
+                </div>
+
+                {% if job.tags %}
+                <div class="flex flex-wrap gap-1.5 mb-2">
+                    {% for tag in job.tags %}
+                    <span class="px-2 py-0.5 bg-dark-800 text-gray-400 text-xs rounded-md border border-dark-600">{{ tag }}</span>
+                    {% endfor %}
+                </div>
+                {% endif %}
+
+                {% if job.snippet %}
+                <p class="text-gray-500 text-xs line-clamp-2">{{ job.snippet }}</p>
+                {% endif %}
+            </div>
+
+            <!-- Actions -->
+            <div class="flex flex-col items-end gap-2 shrink-0">
+                {% if job.url %}
+                <a href="{{ job.url }}" target="_blank" rel="noopener noreferrer"
+                   class="px-3 py-1.5 bg-dark-800 border border-dark-600 rounded-lg text-gray-400 text-xs font-medium
+                          hover:text-white hover:border-dark-500 transition flex items-center gap-1.5">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25"/>
+                    </svg>
+                    View
+                </a>
+                {% endif %}
+                <div id="import-btn-{{ loop.index }}">
+                    <button hx-post="{{ url_for('job_search.import_job') }}"
+                            hx-target="#import-btn-{{ loop.index }}"
+                            hx-swap="innerHTML"
+                            hx-vals='{"company": "{{ job.company | e }}", "role": "{{ job.title | e }}", "source": "{{ job.source }}", "url": "{{ job.url | e }}", "location": "{{ job.location | e }}", "salary_range": "{{ job.salary | e }}"}'
+                            class="px-3 py-1.5 bg-green-600/20 border border-green-500/30 rounded-lg text-green-400 text-xs font-medium
+                                   hover:bg-green-600/30 hover:border-green-500/50 transition flex items-center gap-1.5">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path d="M12 4.5v15m7.5-7.5h-15"/>
+                        </svg>
+                        Import
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<!-- Bottom Pagination -->
+{% if page > 1 or jobs|length >= 10 %}
+<div class="flex items-center justify-center gap-3 mt-6">
+    {% if page > 1 %}
+    <button hx-get="{{ url_for('job_search.search') }}?platform={{ platform }}&q={{ query }}&location={{ location }}&experience={{ experience }}&date_posted={{ date_posted }}&page={{ page - 1 }}"
+            hx-target="#searchResults"
+            hx-indicator="#searchIndicator"
+            class="px-4 py-2 bg-dark-800 border border-dark-600 rounded-lg text-gray-400 text-sm hover:text-white hover:border-dark-500 transition">
+        &larr; Previous Page
+    </button>
+    {% endif %}
+    <span class="text-gray-500 text-sm">Page {{ page }}</span>
+    {% if jobs|length >= 10 %}
+    <button hx-get="{{ url_for('job_search.search') }}?platform={{ platform }}&q={{ query }}&location={{ location }}&experience={{ experience }}&date_posted={{ date_posted }}&page={{ page + 1 }}"
+            hx-target="#searchResults"
+            hx-indicator="#searchIndicator"
+            class="px-4 py-2 bg-dark-800 border border-dark-600 rounded-lg text-gray-400 text-sm hover:text-white hover:border-dark-500 transition">
+        Next Page &rarr;
+    </button>
+    {% endif %}
+</div>
+{% endif %}
+{% endif %}

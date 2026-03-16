@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Resumes - JobTrack{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto">
+    <div class="flex items-center justify-between mb-6">
+        <div>
+            <h1 class="text-2xl font-bold text-white">Resumes</h1>
+            <p class="text-gray-400 text-sm mt-1">Manage multiple resume versions</p>
+        </div>
+        <a href="{{ url_for('resumes.add') }}"
+           class="px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white text-sm font-medium rounded-lg transition">
+            + New Resume
+        </a>
+    </div>
+
+    {% if resumes %}
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        {% for resume in resumes %}
+        <div class="bg-dark-900 border border-dark-700 rounded-xl p-5 hover:border-dark-500 transition group">
+            <div class="flex items-start justify-between mb-3">
+                <div>
+                    <h3 class="text-sm font-medium text-white">{{ resume.name }}</h3>
+                    <p class="text-xs text-gray-500 mt-1">Updated {{ resume.updated_at.strftime('%b %d, %Y') }}</p>
+                </div>
+                {% if resume.is_default %}
+                <span class="text-xs px-2 py-0.5 rounded-full bg-green-500/10 text-green-400">Default</span>
+                {% endif %}
+            </div>
+            <div class="flex gap-2 mt-4">
+                <a href="{{ url_for('resumes.edit', resume_id=resume.id) }}"
+                   class="flex-1 text-center px-3 py-1.5 bg-blue-600/10 text-blue-400 text-xs rounded-lg hover:bg-blue-600/20 transition">
+                    Edit
+                </a>
+                <a href="{{ url_for('resumes.download_pdf', resume_id=resume.id) }}"
+                   class="flex-1 text-center px-3 py-1.5 bg-green-600/10 text-green-400 text-xs rounded-lg hover:bg-green-600/20 transition">
+                    PDF
+                </a>
+                <form method="POST" action="{{ url_for('resumes.duplicate', resume_id=resume.id) }}" class="flex-1">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="w-full px-3 py-1.5 bg-dark-800 text-gray-400 text-xs rounded-lg hover:bg-dark-700 transition">
+                        Copy
+                    </button>
+                </form>
+                <form method="POST" action="{{ url_for('resumes.delete', resume_id=resume.id) }}" 
+                      onsubmit="return confirm('Delete this resume?')">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="px-3 py-1.5 bg-red-500/10 text-red-400 text-xs rounded-lg hover:bg-red-500/20 transition opacity-0 group-hover:opacity-100">
+                        Del
+                    </button>
+                </form>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="bg-dark-900 border border-dark-700 rounded-xl p-12 text-center">
+        <svg class="w-12 h-12 text-gray-600 mx-auto mb-3" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+            <path d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z"/>
+        </svg>
+        <p class="text-gray-400 mb-2">No resumes yet</p>
+        <a href="{{ url_for('resumes.add') }}" class="text-blue-400 text-sm">Create your first resume</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

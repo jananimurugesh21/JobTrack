@@ -1,0 +1,22 @@
+{% if stats %}
+<div class="grid grid-cols-4 gap-4">
+    <div class="text-center">
+        <p class="text-2xl font-bold text-white">{{ stats.total }}</p>
+        <p class="text-xs text-gray-500 mt-1">Total Solved</p>
+    </div>
+    <div class="text-center">
+        <p class="text-2xl font-bold text-green-400">{{ stats.easy }}</p>
+        <p class="text-xs text-gray-500 mt-1">Easy</p>
+    </div>
+    <div class="text-center">
+        <p class="text-2xl font-bold text-yellow-400">{{ stats.medium }}</p>
+        <p class="text-xs text-gray-500 mt-1">Medium</p>
+    </div>
+    <div class="text-center">
+        <p class="text-2xl font-bold text-red-400">{{ stats.hard }}</p>
+        <p class="text-xs text-gray-500 mt-1">Hard</p>
+    </div>
+</div>
+{% else %}
+<p class="text-gray-400 text-sm">Could not fetch LeetCode stats.</p>
+{% endif %}

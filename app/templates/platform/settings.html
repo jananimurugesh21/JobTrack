@@ -1,0 +1,357 @@
+{% extends "base.html" %}
+
+{% block title %}Platform Settings - JobTrack{% endblock %}
+
+{% block content %}
+<div class="max-w-5xl mx-auto">
+    <!-- Header -->
+    <div class="flex items-center justify-between mb-8">
+        <div>
+            <h1 class="text-2xl font-bold text-white">Platform Integration</h1>
+            <p class="text-gray-400 mt-1">Connect your Naukri & Indeed accounts and configure job search tags</p>
+        </div>
+        <form method="POST" action="{{ url_for('platform.sync') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit"
+                    class="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-lg
+                           transition-colors flex items-center gap-2">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99"/>
+                </svg>
+                Sync All Jobs
+            </button>
+        </form>
+    </div>
+
+    <!-- Platform Credentials Section -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+        <!-- Naukri Card -->
+        <div class="bg-dark-900 border border-dark-700 rounded-xl p-6">
+            <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 bg-blue-600/20 rounded-lg flex items-center justify-center">
+                        <svg class="w-5 h-5 text-blue-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path d="M20.25 14.15v4.25c0 1.094-.787 2.036-1.872 2.18-2.087.277-4.216.42-6.378.42s-4.291-.143-6.378-.42c-1.085-.144-1.872-1.086-1.872-2.18v-4.25m16.5 0a2.18 2.18 0 00.75-1.661V8.706c0-1.081-.768-2.015-1.837-2.175a48.114 48.114 0 00-3.413-.387m4.5 8.006c-.194.165-.42.295-.673.38A23.978 23.978 0 0112 15.75c-2.648 0-5.195-.429-7.577-1.22a2.016 2.016 0 01-.673-.38m0 0A2.18 2.18 0 013 12.489V8.706c0-1.081.768-2.015 1.837-2.175a48.111 48.111 0 013.413-.387m7.5 0V5.25A2.25 2.25 0 0013.5 3h-3a2.25 2.25 0 00-2.25 2.25v.894m7.5 0a48.667 48.667 0 00-7.5 0"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <h3 class="text-white font-semibold">Naukri</h3>
+                        {% if credentials.get('naukri') %}
+                        <p class="text-xs {% if credentials['naukri'].is_connected %}text-green-400{% else %}text-yellow-400{% endif %}">
+                            {% if credentials['naukri'].is_connected %}Connected{% else %}Saved (unverified){% endif %}
+                            {% if credentials['naukri'].last_synced_at %}
+                            &middot; Last sync: {{ credentials['naukri'].last_synced_at.strftime('%b %d, %H:%M') }}
+                            {% endif %}
+                        </p>
+                        {% else %}
+                        <p class="text-xs text-gray-500">Not connected</p>
+                        {% endif %}
+                    </div>
+                </div>
+                {% if credentials.get('naukri') %}
+                <form method="POST" action="{{ url_for('platform.disconnect', platform='naukri') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="text-red-400 hover:text-red-300 text-xs font-medium transition">
+                        Disconnect
+                    </button>
+                </form>
+                {% endif %}
+            </div>
+
+            <form method="POST" action="{{ url_for('platform.connect') }}" class="space-y-3">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="platform" value="naukri">
+                <div>
+                    <label class="block text-sm font-medium text-gray-300 mb-1">Email</label>
+                    <input type="email" name="email" placeholder="your@email.com"
+                           value="{{ credentials['naukri'].email if credentials.get('naukri') else '' }}"
+                           class="w-full bg-dark-800 border border-dark-600 rounded-lg px-4 py-2 text-white text-sm
+                                  placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-300 mb-1">Password</label>
+                    <input type="password" name="password" placeholder="{% if credentials.get('naukri') %}(unchanged){% else %}Enter password{% endif %}"
+                           class="w-full bg-dark-800 border border-dark-600 rounded-lg px-4 py-2 text-white text-sm
+                                  placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                           {% if not credentials.get('naukri') %}required{% endif %}>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button type="submit"
+                            class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium rounded-lg transition">
+                        {% if credentials.get('naukri') %}Update & Test{% else %}Connect{% endif %}
+                    </button>
+                    {% if credentials.get('naukri') %}
+                    <div id="naukri-test-result">
+                        <button type="button"
+                                hx-post="{{ url_for('platform.test_connection', platform='naukri') }}"
+                                hx-target="#naukri-test-result"
+                                hx-swap="innerHTML"
+                                class="px-4 py-2 bg-dark-800 border border-dark-600 text-gray-400 text-xs font-medium rounded-lg
+                                       hover:border-dark-500 hover:text-white transition">
+                            Test Connection
+                        </button>
+                    </div>
+                    {% endif %}
+                </div>
+            </form>
+        </div>
+
+        <!-- Indeed Card -->
+        <div class="bg-dark-900 border border-dark-700 rounded-xl p-6">
+            <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 bg-purple-600/20 rounded-lg flex items-center justify-center">
+                        <svg class="w-5 h-5 text-purple-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <h3 class="text-white font-semibold">Indeed</h3>
+                        {% if credentials.get('indeed') %}
+                        <p class="text-xs {% if credentials['indeed'].is_connected %}text-green-400{% else %}text-yellow-400{% endif %}">
+                            {% if credentials['indeed'].is_connected %}Connected{% else %}Saved (unverified){% endif %}
+                            {% if credentials['indeed'].last_synced_at %}
+                            &middot; Last sync: {{ credentials['indeed'].last_synced_at.strftime('%b %d, %H:%M') }}
+                            {% endif %}
+                        </p>
+                        {% else %}
+                        <p class="text-xs text-gray-500">Not connected</p>
+                        {% endif %}
+                    </div>
+                </div>
+                {% if credentials.get('indeed') %}
+                <form method="POST" action="{{ url_for('platform.disconnect', platform='indeed') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="text-red-400 hover:text-red-300 text-xs font-medium transition">
+                        Disconnect
+                    </button>
+                </form>
+                {% endif %}
+            </div>
+
+            <!-- Tab switcher -->
+            <div class="flex items-center gap-1 mb-3 border-b border-dark-700 pb-2">
+                <button type="button" onclick="document.getElementById('indeed-cookie-tab').classList.remove('hidden'); document.getElementById('indeed-code-tab').classList.add('hidden'); this.classList.add('text-purple-400','border-purple-400'); this.nextElementSibling.classList.remove('text-purple-400','border-purple-400'); this.nextElementSibling.classList.add('text-gray-500','border-transparent');"
+                        class="px-3 py-1 text-xs font-medium border-b-2 transition text-purple-400 border-purple-400">
+                    Paste Cookies
+                </button>
+                <button type="button" onclick="document.getElementById('indeed-code-tab').classList.remove('hidden'); document.getElementById('indeed-cookie-tab').classList.add('hidden'); this.classList.add('text-purple-400','border-purple-400'); this.previousElementSibling.classList.remove('text-purple-400','border-purple-400'); this.previousElementSibling.classList.add('text-gray-500','border-transparent');"
+                        class="px-3 py-1 text-xs font-medium border-b-2 transition text-gray-500 border-transparent">
+                    Email Code
+                </button>
+            </div>
+
+            <!-- Cookie paste tab (default) -->
+            <div id="indeed-cookie-tab">
+                <form id="indeed-cookie-form" class="space-y-3">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-300 mb-1">Browser Cookies (JSON)</label>
+                        <textarea name="cookies" rows="4" placeholder='Paste cookies JSON from browser DevTools (Application → Cookies → indeed.com)'
+                                  class="w-full bg-dark-800 border border-dark-600 rounded-lg px-4 py-2 text-white text-xs font-mono
+                                         placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-purple-500 resize-y"></textarea>
+                    </div>
+                    <div id="indeed-cookie-result">
+                        <button type="button"
+                                hx-post="{{ url_for('platform.indeed_import_cookies') }}"
+                                hx-include="#indeed-cookie-form"
+                                hx-target="#indeed-cookie-result"
+                                hx-swap="innerHTML"
+                                class="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white text-xs font-medium rounded-lg transition">
+                            Connect with Cookies
+                        </button>
+                    </div>
+                    <p class="text-gray-500 text-xs">
+                        Open Indeed in your browser → DevTools (F12) → Application → Cookies → copy all cookies as JSON.
+                        Or use a browser extension like "EditThisCookie" to export.
+                    </p>
+                </form>
+            </div>
+
+            <!-- Email code tab (hidden by default) -->
+            <div id="indeed-code-tab" class="hidden">
+                <form id="indeed-form" class="space-y-3">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-300 mb-1">Email</label>
+                        <input type="email" name="email" placeholder="your@email.com"
+                               value="{{ credentials['indeed'].email if credentials.get('indeed') else '' }}"
+                               class="w-full bg-dark-800 border border-dark-600 rounded-lg px-4 py-2 text-white text-sm
+                                      placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-purple-500" required>
+                    </div>
+                    <div id="indeed-connect-area">
+                        <div class="flex items-center gap-2">
+                            <button type="button"
+                                    hx-post="{{ url_for('platform.indeed_send_code') }}"
+                                    hx-include="#indeed-form"
+                                    hx-target="#indeed-connect-area"
+                                    hx-swap="innerHTML"
+                                    class="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white text-xs font-medium rounded-lg transition">
+                                {% if credentials.get('indeed') and credentials['indeed'].is_connected %}Reconnect{% else %}Send Verification Code{% endif %}
+                            </button>
+                        </div>
+                    </div>
+                    <p class="text-gray-500 text-xs">Indeed uses email verification — click above and enter the code sent to your inbox.</p>
+                </form>
+            </div>
+
+            {% if credentials.get('indeed') %}
+            <div class="mt-3" id="indeed-test-result">
+                <button type="button"
+                        hx-post="{{ url_for('platform.test_connection', platform='indeed') }}"
+                        hx-target="#indeed-test-result"
+                        hx-swap="innerHTML"
+                        class="px-4 py-2 bg-dark-800 border border-dark-600 text-gray-400 text-xs font-medium rounded-lg
+                               hover:border-dark-500 hover:text-white transition">
+                    Test Connection
+                </button>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Search Tags Section -->
+    <div class="bg-dark-900 border border-dark-700 rounded-xl p-6 mb-6">
+        <div class="flex items-center justify-between mb-5">
+            <div>
+                <h2 class="text-lg font-semibold text-white">Search Tags</h2>
+                <p class="text-gray-400 text-sm mt-0.5">Configure keywords to auto-fetch matching jobs on every sync</p>
+            </div>
+        </div>
+
+        <!-- Add Tag Form -->
+        <form method="POST" action="{{ url_for('platform.add_tag') }}" class="flex flex-wrap items-end gap-3 mb-6 pb-6 border-b border-dark-700">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="flex-1 min-w-[180px]">
+                <label class="block text-sm font-medium text-gray-300 mb-1">Keyword / Job Title</label>
+                <input type="text" name="keyword" placeholder="e.g. Java Developer, React, Data Analyst"
+                       class="w-full bg-dark-800 border border-dark-600 rounded-lg px-4 py-2 text-white text-sm
+                              placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+            </div>
+            <div class="w-48">
+                <label class="block text-sm font-medium text-gray-300 mb-1">Location (optional)</label>
+                <input type="text" name="location" placeholder="e.g. Chennai, Remote"
+                       class="w-full bg-dark-800 border border-dark-600 rounded-lg px-4 py-2 text-white text-sm
+                              placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500">
+            </div>
+            <div class="w-40">
+                <label class="block text-sm font-medium text-gray-300 mb-1">Platform</label>
+                <select name="platform"
+                        class="w-full bg-dark-800 border border-dark-600 rounded-lg px-4 py-2 text-white text-sm
+                               focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <option value="both">Both Platforms</option>
+                    <option value="naukri">Naukri Only</option>
+                    <option value="indeed">Indeed Only</option>
+                </select>
+            </div>
+            <div class="w-40">
+                <label class="block text-sm font-medium text-gray-300 mb-1">Experience</label>
+                <select name="experience"
+                        class="w-full bg-dark-800 border border-dark-600 rounded-lg px-4 py-2 text-white text-sm
+                               focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <option value="">Any Experience</option>
+                    <option value="fresher">Fresher (0 Yrs)</option>
+                    <option value="0-1">0-1 Years</option>
+                </select>
+            </div>
+            <button type="submit"
+                    class="px-4 py-2 bg-green-600 hover:bg-green-700 text-white text-sm font-medium rounded-lg transition flex items-center gap-1.5">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path d="M12 4.5v15m7.5-7.5h-15"/>
+                </svg>
+                Add Tag
+            </button>
+        </form>
+
+        <!-- Tags List -->
+        {% if tags %}
+        <div class="space-y-2">
+            {% for tag in tags %}
+            <div id="tag-{{ tag.id }}">
+                {% include 'platform/_tag_item.html' %}
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="text-center py-8">
+            <svg class="w-12 h-12 mx-auto text-dark-600 mb-3" fill="none" stroke="currentColor" stroke-width="1" viewBox="0 0 24 24">
+                <path d="M9.568 3H5.25A2.25 2.25 0 003 5.25v4.318c0 .597.237 1.17.659 1.591l9.581 9.581c.699.699 1.78.872 2.607.33a18.095 18.095 0 005.223-5.223c.542-.827.369-1.908-.33-2.607L11.16 3.66A2.25 2.25 0 009.568 3z"/>
+                <path d="M6 6h.008v.008H6V6z"/>
+            </svg>
+            <p class="text-gray-400 text-sm">No search tags configured yet.</p>
+            <p class="text-gray-500 text-xs mt-1">Add tags above to auto-fetch matching jobs from Naukri & Indeed.</p>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Auto-Sync Settings -->
+    <div class="bg-dark-900 border border-dark-700 rounded-xl p-6 mb-6">
+        <div class="mb-4">
+            <h2 class="text-lg font-semibold text-white">Auto-Sync</h2>
+            <p class="text-gray-400 text-sm mt-0.5">Automatically fetch new jobs at regular intervals</p>
+        </div>
+        <form method="POST" action="{{ url_for('platform.save_sync_settings') }}" class="flex flex-wrap items-center gap-4">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <label class="flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" name="auto_sync_enabled"
+                       {% if sync_settings and sync_settings.auto_sync_enabled %}checked{% endif %}
+                       class="w-4 h-4 rounded bg-dark-800 border-dark-600 text-blue-600 focus:ring-blue-500">
+                <span class="text-sm text-gray-300">Enable auto-sync</span>
+            </label>
+            <div class="flex items-center gap-2">
+                <label class="text-sm text-gray-400">Interval:</label>
+                <select name="sync_interval_minutes"
+                        class="bg-dark-800 border border-dark-600 rounded-lg px-3 py-1.5 text-white text-sm
+                               focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    {% for val, label in [(30, 'Every 30 min'), (60, 'Every 1 hour'), (120, 'Every 2 hours')] %}
+                    <option value="{{ val }}"
+                            {% if sync_settings and sync_settings.sync_interval_minutes == val %}selected{% endif %}>
+                        {{ label }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="flex items-center gap-2">
+                <label class="text-sm text-gray-400">Manual sync pages:</label>
+                <select name="manual_max_pages"
+                        class="bg-dark-800 border border-dark-600 rounded-lg px-3 py-1.5 text-white text-sm
+                               focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    {% for val, label in [(1, '1 page (~40 jobs)'), (2, '2 pages (~80 jobs)'), (3, '3 pages (~120 jobs)'), (5, '5 pages (~200 jobs)'), (10, '10 pages (~400 jobs)')] %}
+                    <option value="{{ val }}"
+                            {% if sync_settings and sync_settings.manual_max_pages == val %}selected{% endif %}>
+                        {{ label }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <button type="submit"
+                    class="px-4 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium rounded-lg transition">
+                Save
+            </button>
+            {% if sync_settings and sync_settings.last_synced_at %}
+            <span class="text-gray-500 text-xs ml-auto">
+                Last auto-sync: {{ sync_settings.last_synced_at.strftime('%b %d, %H:%M') }}
+            </span>
+            {% endif %}
+        </form>
+    </div>
+
+    <!-- Info Banner -->
+    <div class="bg-blue-500/10 border border-blue-500/20 rounded-xl p-5">
+        <div class="flex items-start gap-3">
+            <svg class="w-5 h-5 text-blue-400 mt-0.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path d="M11.25 11.25l.041-.02a.75.75 0 011.063.852l-.708 2.836a.75.75 0 001.063.853l.041-.021M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9-3.75h.008v.008H12V8.25z"/>
+            </svg>
+            <div>
+                <h4 class="text-blue-400 font-medium text-sm mb-1">How it works</h4>
+                <ul class="text-gray-400 text-sm space-y-1">
+                    <li>1. Connect your Naukri and/or Indeed accounts above</li>
+                    <li>2. Add search tags with keywords you're interested in (e.g., "Java Developer in Chennai")</li>
+                    <li>3. Click "Sync All Jobs" to fetch matching jobs from connected platforms</li>
+                    <li>4. View fetched jobs in the <a href="{{ url_for('job_feed.index') }}" class="text-blue-400 underline hover:text-blue-300">Job Feed</a> &mdash; click "Apply" to open the job on the platform and track it</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

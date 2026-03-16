@@ -1,0 +1,175 @@
+{% extends "base.html" %}
+
+{% block title %}Job Search - JobTrack{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto">
+    <!-- Header -->
+    <div class="mb-8">
+        <h1 class="text-2xl font-bold text-white">Job Search</h1>
+        <p class="text-gray-400 mt-1">Search and import jobs from Naukri and Indeed</p>
+    </div>
+
+    <!-- Platform Tabs -->
+    <div class="flex gap-1 mb-6 bg-dark-900 rounded-lg p-1 w-fit" id="platformTabs">
+        <button type="button" onclick="switchPlatform('naukri')" id="tab-naukri"
+                class="px-5 py-2.5 rounded-md text-sm font-medium transition-all
+                       bg-blue-600 text-white">
+            <span class="flex items-center gap-2">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
+                </svg>
+                Naukri
+            </span>
+        </button>
+        <button type="button" onclick="switchPlatform('indeed')" id="tab-indeed"
+                class="px-5 py-2.5 rounded-md text-sm font-medium transition-all
+                       text-gray-400 hover:text-white">
+            <span class="flex items-center gap-2">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                </svg>
+                Indeed
+            </span>
+        </button>
+    </div>
+
+    <!-- Search Form -->
+    <form id="searchForm"
+          hx-get="{{ url_for('job_search.search') }}"
+          hx-target="#searchResults"
+          hx-indicator="#searchIndicator"
+          hx-trigger="submit"
+          class="bg-dark-900 border border-dark-700 rounded-xl p-6 mb-6">
+        
+        <input type="hidden" name="platform" id="platformInput" value="naukri">
+        
+        <!-- Main Search Row -->
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-4 mb-4">
+            <div class="md:col-span-5">
+                <label class="block text-sm font-medium text-gray-300 mb-1.5">Job Title / Keywords</label>
+                <input type="text" name="q" id="searchQuery" placeholder="e.g. Java Developer, React, Data Analyst"
+                       class="w-full bg-dark-800 border border-dark-600 rounded-lg px-4 py-2.5 text-white text-sm
+                              placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+            </div>
+            <div class="md:col-span-4">
+                <label class="block text-sm font-medium text-gray-300 mb-1.5">Location</label>
+                <input type="text" name="location" id="searchLocation" placeholder="e.g. Chennai, Bangalore, Remote"
+                       class="w-full bg-dark-800 border border-dark-600 rounded-lg px-4 py-2.5 text-white text-sm
+                              placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+            </div>
+            <div class="md:col-span-3">
+                <label class="block text-sm font-medium text-gray-300 mb-1.5">Experience</label>
+                <!-- Naukri Experience -->
+                <select name="experience" id="naukri-experience"
+                        class="w-full bg-dark-800 border border-dark-600 rounded-lg px-4 py-2.5 text-white text-sm
+                               focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    {% for value, label in naukri_experience %}
+                    <option value="{{ value }}">{{ label }}</option>
+                    {% endfor %}
+                </select>
+                <!-- Indeed Experience (hidden by default) -->
+                <select name="experience" id="indeed-experience"
+                        class="hidden w-full bg-dark-800 border border-dark-600 rounded-lg px-4 py-2.5 text-white text-sm
+                               focus:outline-none focus:ring-2 focus:ring-blue-500" disabled>
+                    {% for value, label in indeed_experience %}
+                    <option value="{{ value }}">{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+
+        <!-- Indeed-only filter row -->
+        <div id="indeed-filters" class="hidden mb-4">
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
+                <div class="md:col-span-3">
+                    <label class="block text-sm font-medium text-gray-300 mb-1.5">Date Posted</label>
+                    <select name="date_posted" id="datePosted"
+                            class="w-full bg-dark-800 border border-dark-600 rounded-lg px-4 py-2.5 text-white text-sm
+                                   focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        {% for value, label in indeed_date_posted %}
+                        <option value="{{ value }}">{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <!-- Search Button -->
+        <div class="flex items-center gap-4">
+            <button type="submit"
+                    class="px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-lg
+                           transition-colors flex items-center gap-2">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                </svg>
+                Search Jobs
+            </button>
+            <div id="searchIndicator" class="htmx-indicator flex items-center gap-2 text-gray-400 text-sm">
+                <svg class="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+                </svg>
+                Searching...
+            </div>
+        </div>
+    </form>
+
+    <!-- Results Container -->
+    <div id="searchResults">
+        <!-- Initial empty state -->
+        <div class="bg-dark-900 border border-dark-700 rounded-xl p-12 text-center">
+            <svg class="w-16 h-16 mx-auto text-dark-600 mb-4" fill="none" stroke="currentColor" stroke-width="1" viewBox="0 0 24 24">
+                <path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+            </svg>
+            <h3 class="text-lg font-medium text-gray-400 mb-2">Search for Jobs</h3>
+            <p class="text-gray-500 text-sm max-w-md mx-auto">
+                Enter a job title or keywords above and select a platform to search.
+                Found jobs can be imported directly into your job tracker with one click.
+            </p>
+        </div>
+    </div>
+</div>
+
+<script>
+    let currentPlatform = 'naukri';
+
+    function switchPlatform(platform) {
+        currentPlatform = platform;
+        document.getElementById('platformInput').value = platform;
+
+        // Update tab styles
+        const tabs = ['naukri', 'indeed'];
+        tabs.forEach(t => {
+            const tab = document.getElementById('tab-' + t);
+            if (t === platform) {
+                tab.className = tab.className.replace('text-gray-400 hover:text-white', 'bg-blue-600 text-white');
+                if (!tab.className.includes('bg-blue-600')) {
+                    tab.className += ' bg-blue-600 text-white';
+                }
+            } else {
+                tab.className = tab.className.replace('bg-blue-600 text-white', 'text-gray-400 hover:text-white');
+            }
+        });
+
+        // Toggle experience dropdowns
+        const naukriExp = document.getElementById('naukri-experience');
+        const indeedExp = document.getElementById('indeed-experience');
+        const indeedFilters = document.getElementById('indeed-filters');
+
+        if (platform === 'indeed') {
+            naukriExp.classList.add('hidden');
+            naukriExp.disabled = true;
+            indeedExp.classList.remove('hidden');
+            indeedExp.disabled = false;
+            indeedFilters.classList.remove('hidden');
+        } else {
+            naukriExp.classList.remove('hidden');
+            naukriExp.disabled = false;
+            indeedExp.classList.add('hidden');
+            indeedExp.disabled = true;
+            indeedFilters.classList.add('hidden');
+        }
+    }
+</script>
+{% endblock %}
